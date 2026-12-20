@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap & Sell</title>
+<style>
+:root{
+  --bg:#07140d; --bg2:#0d2216; --card:#12301f; --card2:#173a26;
+  --line:#245238; --text:#e6f4ea; --muted:#8fb3a0;
+  --accent:#3ddc84; --accent2:#1fa65a; --warn:#f5c451; --danger:#ff6b6b;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#030a06;color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(180deg,var(--bg2),var(--bg) 40%);
+  position:relative;padding-bottom:84px;box-shadow:0 0 60px rgba(61,220,132,.08)}
+header{padding:18px 18px 6px;display:flex;align-items:center;gap:10px}
+header .logo{width:38px;height:38px;border-radius:12px;background:var(--accent);color:#06210f;
+  display:grid;place-items:center;font-size:20px;font-weight:800}
+header h1{font-size:20px;margin:0;letter-spacing:.3px}
+header p{margin:0;font-size:12px;color:var(--muted)}
+.screen{display:none;padding:10px 18px 20px;animation:fade .25s ease}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:18px;margin:10px 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.btn{appearance:none;border:0;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:700;
+  background:var(--accent);color:#06210f;cursor:pointer;width:100%;transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.small{width:auto;padding:8px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.upload{border:2px dashed var(--line);border-radius:16px;min-height:170px;display:grid;place-items:center;
+  text-align:center;color:var(--muted);cursor:pointer;overflow:hidden;background:var(--bg2);position:relative}
+.upload:hover{border-color:var(--accent)}
+.upload img{width:100%;max-height:260px;object-fit:cover;display:block}
+.upload .ph{padding:24px}
+.upload .ph .big{font-size:42px}
+input[type=file]{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mat{background:var(--card2);border:1.5px solid var(--line);color:var(--text);border-radius:14px;padding:14px 8px;
+  font-size:14px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.mat .ic{font-size:26px}
+.mat.sel{border-color:var(--accent);background:#1c4a31;box-shadow:0 0 0 2px rgba(61,220,132,.25)}
+.result .price{font-size:30px;font-weight:800;color:var(--accent)}
+.result .price small{font-size:14px;color:var(--muted);font-weight:500}
+.tag{display:inline-block;padding:5px 12px;border-radius:999px;font-weight:700;font-size:13px;background:var(--accent);color:#06210f}
+.tag.Reuse{background:#6ee7b7}.tag.Repair{background:var(--warn)}.tag.Donate{background:#7dd3fc}.tag.Sell{background:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.yn{display:flex;gap:10px;margin:10px 0}
+.yn button{flex:1}
+.muted{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;text-align:left;font-size:14px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td.r,th.r{text-align:right}
+td.rate{color:var(--accent);font-weight:700}
+tr:last-child td{border-bottom:0}
+.sum{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
+.big{font-size:26px;font-weight:800;color:var(--accent)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+select,input[type=number]{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--bg2);color:var(--text);font-size:15px;outline:none}
+select:focus,input[type=number]:focus{border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px;color:var(--accent)}
+.stat span{font-size:11px;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card2);color:var(--text);
+  font-size:13px;cursor:pointer;font-weight:600}
+.chip.sel{border-color:var(--accent);background:#1c4a31;color:var(--accent)}
+.picker{display:flex;align-items:center;gap:12px;padding:12px;border:1.5px solid var(--line);border-radius:14px;
+  background:var(--card2);margin-bottom:8px;cursor:pointer}
+.picker.sel{border-color:var(--accent);background:#1c4a31}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--accent2);display:grid;place-items:center;font-weight:800;color:#fff}
+.picker .nm{font-weight:700}
+.picker .st{margin-left:auto;color:var(--warn);font-weight:700;font-size:14px}
+.pickup{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card2)}
+.pickup .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:700}
+.badge.p{background:var(--warn);color:#2b2100}
+.badge.c{background:var(--accent);color:#06210f}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tot{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.tot b{display:block;font-size:24px;color:var(--accent)}
+.tot span{font-size:12px;color:var(--muted)}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bd{text-align:center;padding:12px 6px;border-radius:14px;border:1px solid var(--line);background:var(--card2);opacity:.4;filter:grayscale(1)}
+.bd.on{opacity:1;filter:none;border-color:var(--accent);box-shadow:0 0 14px rgba(61,220,132,.25)}
+.bd .e{font-size:28px}
+.bd .t{font-size:12px;font-weight:700;margin-top:4px}
+.lb{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lb:last-child{border-bottom:0}
+.lb .rk{width:26px;height:26px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-weight:800;font-size:13px}
+.lb.you .rk{background:var(--accent);color:#06210f}
+.lb .bar{flex:1;height:8px;background:var(--bg2);border-radius:99px;overflow:hidden}
+.lb .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;display:flex;background:#0a1d12;
+  border-top:1px solid var(--line);z-index:10}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:10px 0 12px;font-size:11px;cursor:pointer;font-weight:600}
+nav button .ni{display:block;font-size:22px;margin-bottom:2px}
+nav button.active{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--accent);color:#06210f;
+  padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:20;
+  max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden{display:none!important}
+.pop{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:40}
+.pop .box{background:var(--card);border:1.5px solid var(--accent);border-radius:20px;padding:24px;width:85%;max-width:340px;text-align:center;box-shadow:0 0 40px rgba(61,220,132,.35)}
+.demo{background:linear-gradient(135deg,#1c4a31,#12301f);border:1.5px solid var(--accent)}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">♻</div>
+    <div><h1>Snap &amp; Sell</h1><p>Turn scrap into cash, one pickup at a time</p></div>
+  </header>
+
+  <!-- SNAP -->
+  <section class="screen active" id="screen-snap">
+    <h2>Snap your scrap</h2>
+    <p class="sub">Upload a photo, then pick the material.</p>
+    <label class="upload" id="upload" for="photo">
+      <div class="ph" id="ph"><div class="big">📷</div><div>Tap to upload a photo</div></div>
+      <img id="preview" class="hidden" alt="Preview of uploaded scrap">
+    </label>
+    <input type="file" id="photo" accept="image/*">
+    <div class="muted" id="aiStatus" style="margin-top:10px">Loading AI…</div>
+    <h2 style="margin-top:18px">What is it?</h2>
+    <div class="grid" id="snapMats"></div>
+
+    <div class="card result hidden" id="snapResult" style="margin-top:14px">
+      <div class="muted" id="snapName"></div>
+      <div class="price"><span id="snapPrice"></span> <small>per kg</small></div>
+      <div id="ewasteQ" class="hidden">
+        <div style="margin-top:10px;font-weight:700">Does it still work?</div>
+        <div class="yn">
+          <button class="btn ghost small" id="ewYes">Yes</button>
+          <button class="btn ghost small" id="ewNo">No</button>
+        </div>
+      </div>
+      <div id="nextLife" style="margin-top:10px">
+        <div class="muted">Best next life</div>
+        <div style="margin-top:6px"><span class="tag" id="lifeTag"></span></div>
+        <div class="note" id="lifeNote"></div>
+      </div>
+      <div style="margin-top:14px">
+        <label for="snapKg" style="margin:0 0 6px">Quantity (kg) — how much do you have?</label>
+        <input type="number" id="snapKg" min="0" step="0.5" placeholder="e.g. 10">
+        <div class="note" id="snapTotal" style="margin-top:8px"></div>
+      </div>
+      <button class="btn" style="margin-top:14px" id="snapBook">Book a pickup</button>
+    </div>
+  </section>
+
+  <!-- PRICES -->
+  <section class="screen" id="screen-prices">
+    <h2>Today's rates</h2>
+    <p class="sub">Fair, transparent prices per kg.</p>
+    <div class="card">
+      <table>
+        <thead><tr><th>Material</th><th class="r">₹ / kg</th></tr></thead>
+        <tbody id="rateBody"></tbody>
+      </table>
+    </div>
+    <div class="card demo">
+      <h2 style="margin-top:0">Example</h2>
+      <div class="sum"><span>10 kg newspaper × ₹12</span><b>₹120</b></div>
+      <div class="sum"><span>2 kg PET bottles × ₹15</span><b>₹30</b></div>
+      <div class="sum"><span>5 kg iron × ₹25</span><b>₹125</b></div>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <div class="sum"><span>Total earned</span><span class="big">₹275</span></div>
+      <div class="sum"><span>CO₂ saved: 10×3.9 + 2×1.5 + 5×1.8</span><span class="big">51 kg</span></div>
+    </div>
+  </section>
+
+  <!-- BOOK -->
+  <section class="screen" id="screen-book">
+    <h2>Book a pickup</h2>
+    <p class="sub">Doorstep collection, paid on the spot.</p>
+    <div class="card">
+      <label for="bookMat" style="margin-top:0">Material</label>
+      <select id="bookMat"></select>
+      <label for="bookKg">Weight (kg)</label>
+      <input type="number" id="bookKg" min="0" step="0.5" placeholder="e.g. 10">
+      <div class="stats">
+        <div class="stat"><b id="bPay">₹0</b><span>Payout</span></div>
+        <div class="stat"><b id="bCo2">0 kg</b><span>CO₂ saved</span></div>
+        <div class="stat"><b id="bPts">0</b><span>Points</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px">Time slot</div>
+      <div class="chips" id="slots"></div>
+      <div style="font-weight:700;margin:16px 0 8px">Choose your picker</div>
+      <div id="pickers"></div>
+    </div>
+    <button class="btn" id="confirmBtn">Confirm pickup</button>
+
+    <h2 style="margin-top:22px">Today's pickups</h2>
+    <div id="pickupList"></div>
+  </section>
+
+  <!-- IMPACT -->
+  <section class="screen" id="screen-impact">
+    <h2>Your impact</h2>
+    <p class="sub">Every kilo counts.</p>
+    <div class="grid3">
+      <div class="tot"><b id="tKg">0</b><span>kg recycled</span></div>
+      <div class="tot"><b id="tMoney">₹0</b><span>money earned</span></div>
+      <div class="tot"><b id="tCo2">0</b><span>kg CO₂ saved</span></div>
+      <div class="tot"><b id="tPts">0</b><span>points</span></div>
+    </div>
+    <button class="btn demo" style="margin-top:14px;color:var(--text)" id="demoBtn">⚡ One-tap demo: add 10 kg newspaper + 2 kg PET + 5 kg iron</button>
+    <div class="note" id="demoOut"></div>
+
+    <h2 style="margin-top:20px">Badges</h2>
+    <div class="badges" id="badges"></div>
+
+    <h2 style="margin-top:20px">Neighbourhood leaderboard</h2>
+    <div class="card" id="leaderboard"></div>
+    <button class="btn ghost small" id="resetBtn" style="margin-top:4px">Reset demo data</button>
+  </section>
+
+  <nav>
+    <button class="active" data-go="snap"><span class="ni">📸</span>Snap</button>
+    <button data-go="prices"><span class="ni">💰</span>Prices</button>
+    <button data-go="book"><span class="ni">🚚</span>Book</button>
+    <button data-go="impact"><span class="ni">🌍</span>Impact</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+<div id="badgePop" class="pop hidden"><div class="box">
+  <div style="font-weight:800;color:var(--accent)">🎉 Badge unlocked!</div>
+  <div id="badgePopList" style="margin:14px 0"></div>
+  <button class="btn" id="badgePopBtn">View my badges</button>
+</div></div>
+
+<script>
+(function(){
+  // ---------- Data ----------
+  var POINTS_PER_KG = 10;
+  var RATES = [
+    {id:'newspaper', name:'Newspaper', rate:12, co2:3.9},
+    {id:'cardboard', name:'Cardboard', rate:8, co2:3.7},
+    {id:'books', name:'Books', rate:10, co2:3.9},
+    {id:'pet', name:'PET bottles', rate:15, co2:1.5},
+    {id:'iron', name:'Iron', rate:25, co2:1.8},
+    {id:'aluminium', name:'Aluminium', rate:130, co2:9.1},
+    {id:'copper', name:'Copper', rate:600, co2:5.0},
+    {id:'glass', name:'Glass', rate:2, co2:0.3},
+    {id:'ewaste', name:'E-waste', rate:25, co2:0}
+  ];
+  var SNAP = [
+    {label:'Newspaper', ic:'📰', mat:'newspaper', life:'Reuse', note:'Reuse as packing paper or craft material before recycling.'},
+    {label:'Cardboard', ic:'📦', mat:'cardboard', life:'Reuse', note:'Flatten and reuse boxes for storage or shipping.'},
+    {label:'Plastic Bottle', ic:'🧴', mat:'pet', life:'Sell', note:'Clean PET bottles fetch a good rate. Rinse and sell.'},
+    {label:'Metal', ic:'🔩', mat:'iron', life:'Sell', note:'Rate shown is iron. Aluminium pays ₹130/kg and copper ₹600/kg.'},
+    {label:'Glass', ic:'🍾', mat:'glass', life:'Donate', note:'Jars and bottles in good shape can be donated for reuse.'},
+    {label:'E-waste', ic:'🔌', mat:'ewaste'}
+  ];
+  var SLOTS = ['Morning 9–11','Afternoon 12–2','Evening 5–7'];
+  var PICKERS = [
+    {name:'Ramesh', area:'Begumpet', stars:4.8},
+    {name:'Anitha', area:'Secunderabad', stars:4.6},
+    {name:'Imran', area:'Kukatpally', stars:4.9}
+  ];
+  var SEED_LB = [
+    {name:'Begumpet', kg:142},
+    {name:'Kukatpally', kg:128},
+    {name:'Secunderabad', kg:117},
+    {name:'Your colony', kg:0, you:true}
+  ];
+  var KEY = 'snapsell_demo_v1';
+
+  function rateOf(id){ for(var i=0;i<RATES.length;i++) if(RATES[i].id===id) return RATES[i]; return RATES[0]; }
+  function co2Of(id){ var r = rateOf(id); return r.co2 || 0; }
+  function $(id){ return document.getElementById(id); }
+  function fmt(n){ return Math.round(n*100)/100; }
+
+  // ---------- State ----------
+  var state = {totals:{kg:0,money:0,co2:0,pts:0}, pickups:[], nextId:1, firstPickup:false};
+  try{
+    var saved = JSON.parse(localStorage.getItem(KEY)||'null');
+    if(saved && saved.totals) state = saved;
+  }catch(e){}
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+  // ---------- Toast ----------
+  var tt;
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(tt); tt = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+  }
+
+  // ---------- Navigation ----------
+  function go(name){
+    var screens = document.querySelectorAll('.screen');
+    for(var i=0;i<screens.length;i++) screens[i].classList.remove('active');
+    $('screen-'+name).classList.add('active');
+    var btns = document.querySelectorAll('nav button');
+    for(var j=0;j<btns.length;j++) btns[j].classList.toggle('active', btns[j].getAttribute('data-go')===name);
+    window.scrollTo(0,0);
+    if(name==='impact') renderImpact();
+    if(name==='book') renderPickups();
+  }
+  var navBtns = document.querySelectorAll('nav button');
+  for(var n=0;n<navBtns.length;n++){
+    navBtns[n].addEventListener('click', (function(b){ return function(){ go(b.getAttribute('data-go')); }; })(navBtns[n]));
+  }
+
+  // ---------- Snap ----------
+  var snapSel = null, ewWorks = null;
+
+  // ---------- Teachable Machine AI ----------
+  var MODEL_URL = 'https://teachablemachine.withgoogle.com/models/zpUcxO6cV/';
+  var tmModel = null;
+  var LABEL_TO_SNAP = {'paper':0, 'cardboard':1, 'plastic':2, 'metal':3, 'glass':4, 'e-waste':5};
+  function setAiStatus(msg){ var el = $('aiStatus'); if(el) el.textContent = msg; }
+  if (window.tmImage) {
+    tmImage.load(MODEL_URL + 'model.json', MODEL_URL + 'metadata.json').then(function(m){
+      tmModel = m;
+      setAiStatus('AI ready — upload a photo and it will identify the material.');
+    }).catch(function(){
+      setAiStatus('AI could not load — pick the material yourself below.');
+    });
+  } else {
+    setAiStatus('AI could not load — pick the material yourself below.');
+  }
+  function classifyPhoto(){
+    if(!tmModel) return;
+    var img = $('preview');
+    setAiStatus('AI is looking at your photo…');
+    tmModel.predict(img).then(function(preds){
+      var best = null;
+      preds.forEach(function(p){ if(!best || p.probability > best.probability) best = p; });
+      var idx = LABEL_TO_SNAP[best.className];
+      if(idx === undefined){ setAiStatus('AI is not sure — pick the material yourself.'); return; }
+      pickSnap(idx);
+      setAiStatus('AI says: ' + best.className + ' (' + Math.round(best.probability*100) + '% sure) — tap another material if it is wrong.');
+    }).catch(function(){
+      setAiStatus('AI could not read this photo — pick the material yourself.');
+    });
+  }
+
+  $('photo').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(ev){
+      var img = $('preview');
+      img.onload = function(){ classifyPhoto(); };
+      img.src = ev.target.result;
+      img.classList.remove('hidden');
+      $('ph').classList.add('hidden');
+    };
+    r.readAsDataURL(f);
+  });
+
+  var snapGrid = $('snapMats');
+  SNAP.forEach(function(s,i){
+    var b = document.createElement('button');
+    b.className = 'mat';
+    b.innerHTML = '<span class="ic">'+s.ic+'</span>'+s.label;
+    b.addEventListener('click', function(){ pickSnap(i); });
+    snapGrid.appendChild(b);
+  });
+
+  function pickSnap(i){
+    snapSel = SNAP[i]; ewWorks = null;
+    $('snapKg').value = '';
+    $('snapTotal').textContent = '';
+    var btns = snapGrid.children;
+    for(var k=0;k<btns.length;k++) btns[k].classList.toggle('sel', k===i);
+    var r = rateOf(snapSel.mat);
+    $('snapResult').classList.remove('hidden');
+    $('snapName').textContent = snapSel.label;
+    $('snapPrice').textContent = '₹'+r.rate;
+    if(snapSel.mat==='ewaste'){
+      $('ewasteQ').classList.remove('hidden');
+      $('nextLife').classList.add('hidden');
+    } else {
+      $('ewasteQ').classList.add('hidden');
+      showLife(snapSel.life, snapSel.note);
+    }
+    $('snapResult').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  function showLife(life, note){
+    $('nextLife').classList.remove('hidden');
+    var t = $('lifeTag'); t.textContent = life; t.className = 'tag '+life;
+    $('lifeNote').textContent = note;
+  }
+  $('ewYes').addEventListener('click', function(){
+    ewWorks = true;
+    showLife('Donate','Still working? Donate it to a school or NGO, or sell it as a used device.');
+  });
+  $('ewNo').addEventListener('click', function(){
+    ewWorks = false;
+    showLife('Repair','Try a repair shop first. If it is beyond repair, sell it as e-waste for safe recycling.');
+  });
+  function updateSnapTotal(){
+    if(!snapSel) return;
+    var kg = parseFloat($('snapKg').value);
+    if(!(kg>0)){ $('snapTotal').textContent = ''; return; }
+    var r = rateOf(snapSel.mat);
+    $('snapTotal').textContent = 'You will earn ₹' + fmt(kg*r.rate) + ' · ' + fmt(kg*co2Of(snapSel.mat)) + ' kg CO₂ saved · ' + Math.round(kg*POINTS_PER_KG) + ' points';
+  }
+  $('snapKg').addEventListener('input', updateSnapTotal);
+  $('snapBook').addEventListener('click', function(){
+    if(!snapSel) return;
+    $('bookMat').value = snapSel.mat;
+    var kg = parseFloat($('snapKg').value);
+    if(kg>0) $('bookKg').value = kg;
+    updateBook();
+    go('book');
+  });
+
+  // ---------- Prices ----------
+  var body = $('rateBody');
+  RATES.forEach(function(r){
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+r.name+'</td><td class="r rate">₹'+r.rate+'</td>';
+    body.appendChild(tr);
+  });
+
+  // ---------- Book ----------
+  var slot = null, picker = null;
+  var sel = $('bookMat');
+  RATES.forEach(function(r){
+    var o = document.createElement('option');
+    o.value = r.id; o.textContent = r.name+' — ₹'+r.rate+'/kg';
+    sel.appendChild(o);
+  });
+  function updateBook(){
+    var kg = parseFloat($('bookKg').value);
+    if(!(kg>0)) kg = 0;
+    var r = rateOf(sel.value);
+    $('bPay').textContent = '₹'+fmt(kg*r.rate);
+    $('bCo2').textContent = fmt(kg*co2Of(sel.value))+' kg';
+    $('bPts').textContent = Math.round(kg*POINTS_PER_KG);
+  }
+  sel.addEventListener('change', updateBook);
+  $('bookKg').addEventListener('input', updateBook);
+
+  var slotBox = $('slots');
+  SLOTS.forEach(function(s,i){
+    var c = document.createElement('button');
+    c.className = 'chip'; c.textContent = s;
+    c.addEventListener('click', function(){
+      slot = s;
+      for(var k=0;k<slotBox.children.length;k++) slotBox.children[k].classList.toggle('sel', k===i);
+    });
+    slotBox.appendChild(c);
+  });
+  var pickBox = $('pickers');
+  PICKERS.forEach(function(p,i){
+    var d = document.createElement('div');
+    d.className = 'picker';
+    d.innerHTML = '<div class="avatar">'+p.name[0]+'</div><div><div class="nm">'+p.name+'</div><div class="muted">'+p.area+'</div></div><div class="st">★ '+p.stars.toFixed(1)+'</div>';
+    d.addEventListener('click', function(){
+      picker = p;
+      for(var k=0;k<pickBox.children.length;k++) pickBox.children[k].classList.toggle('sel', k===i);
+    });
+    pickBox.appendChild(d);
+  });
+
+  $('confirmBtn').addEventListener('click', function(){
+    var kg = parseFloat($('bookKg').value);
+    if(!(kg>0)){ toast('Enter a weight in kg'); return; }
+    if(!slot){ toast('Choose a time slot'); return; }
+    if(!picker){ toast('Choose a picker'); return; }
+    var r = rateOf(sel.value);
+    state.pickups.push({
+      id: state.nextId++, mat: r.id, name: r.name, kg: kg,
+      pay: fmt(kg*r.rate), co2: fmt(kg*co2Of(sel.value)), pts: Math.round(kg*POINTS_PER_KG),
+      slot: slot, picker: picker.name, area: picker.area, done: false
+    });
+    save(); renderPickups();
+    toast('Pickup confirmed with '+picker.name+' ✔');
+    $('bookKg').value = ''; updateBook();
+  });
+
+  function renderPickups(){
+    var box = $('pickupList');
+    box.innerHTML = '';
+    if(!state.pickups.length){
+      box.innerHTML = '<div class="muted">No pickups booked yet.</div>';
+      return;
+    }
+    state.pickups.forEach(function(p){
+      var d = document.createElement('div');
+      d.className = 'pickup';
+      d.innerHTML =
+        '<div class="top"><b>'+fmt(p.kg)+' kg '+p.name+'</b><span class="badge '+(p.done?'c':'p')+'">'+(p.done?'Collected':'Pending')+'</span></div>'+
+        '<div class="muted" style="margin:6px 0">'+p.slot+' · '+p.picker+' ('+p.area+')</div>'+
+        '<div class="row"><span>₹'+p.pay+' · '+p.co2+' kg CO₂ · '+p.pts+' pts</span></div>';
+      if(!p.done){
+        var b = document.createElement('button');
+        b.className = 'btn small'; b.style.marginTop = '10px';
+        b.textContent = 'Mark collected';
+        b.addEventListener('click', function(){
+          var before = currentBadges();
+          p.done = true;
+          state.totals.kg = fmt(state.totals.kg + p.kg);
+          state.totals.money = fmt(state.totals.money + p.pay);
+          state.totals.co2 = fmt(state.totals.co2 + p.co2);
+          state.totals.pts += p.pts;
+          state.firstPickup = true;
+          save(); renderPickups();
+          checkNewBadges(before);
+          toast('Collected! +₹'+p.pay+' earned, +'+p.pts+' points');
+        });
+        d.appendChild(b);
+      }
+      box.appendChild(d);
+    });
+  }
+
+  // ---------- Badges & confetti ----------
+  function currentBadges(){
+    var t = state.totals;
+    var done = state.pickups.filter(function(p){ return p.done; }).length;
+    return [
+      {e:'🥇', t:'First Pickup', on: state.firstPickup},
+      {e:'🌱', t:'Green Start', on: t.co2>=10},
+      {e:'🏅', t:'10 kg Club', on: t.kg>=10},
+      {e:'💰', t:'First ₹100', on: t.money>=100},
+      {e:'🔁', t:'Circular Pro', on: done>=3},
+      {e:'🦸', t:'Neighbourhood Hero', on: t.kg>=50 || t.pts>=500},
+      {e:'🌍', t:'Planet Saver', on: t.co2>=100},
+      {e:'💎', t:'₹500 Club', on: t.money>=500},
+      {e:'🏆', t:'100 kg Legend', on: t.kg>=100},
+      {e:'🌟', t:'Five-Star Recycler', on: done>=5}
+    ];
+  }
+  function fireConfetti(){
+    var c = document.createElement('canvas');
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';
+    document.body.appendChild(c);
+    var ctx = c.getContext('2d');
+    c.width = window.innerWidth; c.height = window.innerHeight;
+    var colors = ['#3ddc84','#f5c451','#7dd3fc','#ff6b6b','#6ee7b7','#ffffff'];
+    var parts = [];
+    for(var i=0;i<120;i++){
+      parts.push({x: Math.random()*c.width, y: -20 - Math.random()*c.height*0.2, w: 6+Math.random()*6, h: 8+Math.random()*8, color: colors[i%colors.length], vy: 2+Math.random()*3, vx: -1.5+Math.random()*3, rot: Math.random()*Math.PI, vr: -0.1+Math.random()*0.2});
+    }
+    var start = Date.now();
+    function tick(){
+      ctx.clearRect(0,0,c.width,c.height);
+      var alive = false;
+      parts.forEach(function(p){
+        p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+        if(p.y < c.height+20) alive = true;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+      });
+      if(alive && Date.now()-start < 4000) requestAnimationFrame(tick);
+      else c.remove();
+    }
+    tick();
+  }
+  function checkNewBadges(before){
+    var after = currentBadges();
+    var fresh = [];
+    after.forEach(function(b,i){ if(b.on && !before[i].on) fresh.push(b); });
+    if(fresh.length){
+      var list = $('badgePopList'); list.innerHTML = '';
+      fresh.forEach(function(b){
+        var d = document.createElement('div');
+        d.style.cssText = 'padding:8px 0;font-size:15px;font-weight:700';
+        d.innerHTML = '<span style="font-size:28px">'+b.e+'</span><br>'+b.t;
+        list.appendChild(d);
+      });
+      $('badgePop').classList.remove('hidden');
+      fireConfetti();
+    }
+  }
+  $('badgePopBtn').addEventListener('click', function(){
+    $('badgePop').classList.add('hidden');
+    go('impact');
+  });
+
+  // ---------- Impact ----------
+  function renderImpact(){
+    var t = state.totals;
+    $('tKg').textContent = fmt(t.kg);
+    $('tMoney').textContent = '₹'+fmt(t.money);
+    $('tCo2').textContent = fmt(t.co2);
+    $('tPts').textContent = t.pts;
+
+    var bb = $('badges'); bb.innerHTML = '';
+    currentBadges().forEach(function(d){
+      var x = document.createElement('div');
+      x.className = 'bd'+(d.on?' on':'');
+      x.innerHTML = '<div class="e">'+d.e+'</div><div class="t">'+d.t+'</div>';
+      bb.appendChild(x);
+    });
+
+    var rows = SEED_LB.map(function(r){ return {name:r.name, kg:r.you ? t.kg : r.kg, you:!!r.you}; });
+    rows.sort(function(a,b){ return b.kg-a.kg; });
+    var max = Math.max.apply(null, rows.map(function(r){return r.kg;})) || 1;
+    var lb = $('leaderboard'); lb.innerHTML = '';
+    rows.forEach(function(r,i){
+      var d = document.createElement('div');
+      d.className = 'lb'+(r.you?' you':'');
+      d.innerHTML = '<div class="rk">'+(i+1)+'</div><div style="width:110px;font-weight:600">'+r.name+'</div>'+
+        '<div class="bar"><i style="width:'+Math.max(2,(r.kg/max*100))+'%"></i></div><div style="width:58px;text-align:right" class="muted">'+fmt(r.kg)+' kg</div>';
+      lb.appendChild(d);
+    });
+  }
+
+  $('demoBtn').addEventListener('click', function(){
+    var before = currentBadges();
+    var items = [['newspaper',10],['pet',2],['iron',5]];
+    var money=0, kg=0, co2=0;
+    items.forEach(function(it){ money += it[1]*rateOf(it[0]).rate; kg += it[1]; co2 += it[1]*co2Of(it[0]); });
+    co2 = fmt(co2);
+    var pts = kg*POINTS_PER_KG;
+    state.totals.kg = fmt(state.totals.kg + kg);
+    state.totals.money = fmt(state.totals.money + money);
+    state.totals.co2 = fmt(state.totals.co2 + co2);
+    state.totals.pts += pts;
+    state.firstPickup = true;
+    save(); renderImpact();
+    checkNewBadges(before);
+    $('demoOut').textContent = 'Added: ₹'+money+' earned · '+co2+' kg CO₂ saved · '+pts+' points';
+    toast('Demo added: ₹'+money+', '+co2+' kg CO₂, '+pts+' points');
+  });
+
+  $('resetBtn').addEventListener('click', function(){
+    state = {totals:{kg:0,money:0,co2:0,pts:0}, pickups:[], nextId:1, firstPickup:false};
+    save(); renderImpact(); renderPickups(); $('demoOut').textContent = '';
+    toast('Demo data reset');
+  });
+
+  updateBook(); renderPickups(); renderImpact();
+})();
+</script>
+</body>
+</html>
